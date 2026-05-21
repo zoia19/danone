@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Danone — Brand Pipeline Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F6F2;--surface:#FFFFFF;--border:#E8E4DC;--border2:#D0CBC0;
+  --text:#1A1916;--muted:#7A7670;--faint:#C0BBB4;
+  --blue:#1E3A5F;--blue-l:#DBEAFE;
+  --green:#2D6A4F;--green-l:#D8EDDF;
+  --amber:#92400E;--amber-l:#FDE68A;
+  --red:#7F1D1D;--red-l:#FEE2E2;
+  --gray:#374151;--gray-l:#F3F4F6;
+  --purple:#4C1D95;--purple-l:#EDE9FE;
+  --r:8px;--r2:14px;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px}
+.shell{display:grid;grid-template-columns:210px 1fr;height:100vh;overflow:hidden}
+
+/* sidebar */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 1rem;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+.sidebar-logo{margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.logo-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.logo-name{font-size:16px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--muted);font-weight:500;transition:all .15s;border:none;background:none;width:100%;text-align:left;font-family:var(--font)}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:var(--text);color:#FFF}
+.nav-icon{font-size:13px;width:16px;text-align:center;opacity:.7}
+.nav-item.active .nav-icon{opacity:1}
+.nav-divider{height:1px;background:var(--border);margin:8px 0}
+.nav-section{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:6px 10px 4px}
+
+/* main */
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:12px;padding:.85rem 1.5rem;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;flex:1;letter-spacing:-.01em}
+.month-nav{display:flex;align-items:center;gap:6px}
+.month-nav span{font-size:12px;font-weight:600;color:var(--text);min-width:80px;text-align:center;font-family:var(--mono)}
+.mnav-btn{padding:4px 9px;border:1px solid var(--border);border-radius:var(--r);background:none;cursor:pointer;font-size:11px;color:var(--muted);font-family:var(--font);transition:all .12s}
+.mnav-btn:hover{background:var(--bg);color:var(--text)}
+.content{padding:1.5rem;overflow-y:auto;flex:1}
+.view{display:none}.view.active{display:block}
+
+/* buttons */
+.btn{padding:7px 14px;font-size:12px;font-weight:500;border-radius:var(--r);cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.dark{background:var(--text);color:#fff;border-color:var(--text)}
+.btn.dark:hover{opacity:.82}
+.btn.sm{padding:5px 11px;font-size:11px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:1rem 1.1rem}
+.stat-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.stat-val{font-size:28px;font-weight:300;font-family:var(--mono);letter-spacing:-.03em}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
+
+/* cards */
+.ucard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem;margin-bottom:1rem}
+.ucard-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:12px}
+.urow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;gap:8px}
+.urow:last-child{border:none;padding-bottom:0}
+.urow-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand-pip{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.owner-tag{font-size:10px;color:var(--muted);font-family:var(--mono);white-space:nowrap;background:var(--bg);padding:2px 6px;border-radius:4px}
+.notes-tag{font-size:10px;color:var(--muted);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ai panel */
+.ai-panel{background:var(--text);color:#fff;border-radius:var(--r2);padding:1.5rem;margin-top:1.25rem}
+.ai-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.ai-panel-header h3{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;opacity:.5}
+.ai-actions{display:flex;gap:8px;align-items:center}
+.ai-btn{padding:7px 14px;font-size:12px;font-weight:500;border-radius:var(--r);cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-family:var(--font);transition:all .15s}
+.ai-btn:hover{background:rgba(255,255,255,.18)}
+.copy-btn{padding:7px 12px;font-size:11px;font-weight:500;border-radius:var(--r);cursor:pointer;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.6);font-family:var(--font);transition:all .15s}
+.copy-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.ai-output{font-size:12px;line-height:1.85;opacity:.88;white-space:pre-wrap;min-height:64px}
+.ai-placeholder{opacity:.35;font-style:italic}
+.dot-pulse{display:inline-flex;gap:4px;align-items:center}
+.dot-pulse span{width:5px;height:5px;border-radius:50%;background:#fff;animation:dp 1.2s ease-in-out infinite}
+.dot-pulse span:nth-child(2){animation-delay:.2s}
+.dot-pulse span:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* pipeline */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.toolbar select{font-size:11px;padding:6px 9px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:var(--font)}
+.pipeline-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r2)}
+.pgrid{display:grid;grid-template-columns:140px repeat(12,1fr);min-width:900px}
+.ph{background:var(--bg);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;padding:8px 4px;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+.ph:last-child{border-right:none}
+.ph.bnow{color:var(--amber);background:#FFF8F0}
+.ph.brand-h{text-align:left;padding-left:12px}
+.pc-brand{display:flex;align-items:center;gap:7px;padding:6px 12px;background:var(--bg);font-size:11px;font-weight:600;border-right:1px solid var(--border);border-bottom:1px solid var(--border);color:var(--text)}
+.pc{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px;min-height:46px;vertical-align:top}
+.pc:last-child{border-right:none}
+.pc.pnow{background:#FFFAF4}
+.pbar{display:block;border-radius:3px;padding:2px 5px;font-size:9px;font-weight:600;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default;letter-spacing:.02em}
+.legend-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--border)}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-sq{width:10px;height:7px;border-radius:2px;flex-shrink:0}
+
+/* insights */
+.donuts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:1.5rem}
+.donut-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:1rem;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.donut-brand{font-size:11px;font-weight:600;color:var(--text)}
+.donut-stat{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem}
+.chart-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:14px}
+
+/* modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.22);z-index:500;align-items:flex-start;justify-content:center;padding-top:48px;backdrop-filter:blur(2px)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);padding:1.5rem;width:380px;max-width:94vw;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.12)}
+.modal-title{font-size:14px;font-weight:600;margin-bottom:1.25rem;letter-spacing:-.01em}
+.field{margin-bottom:10px}
+.field label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);display:block;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;font-size:12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--text);font-family:var(--font);transition:border .12s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--text)}
+.two-field{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:12px;font-weight:500;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* section title */
+.section-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:1rem}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-label">Marketing</div>
+    <div class="logo-name">Brand Hub</div>
+  </div>
+  <div class="nav-section">Views</div>
+  <button class="nav-item active" onclick="nav('monthly',this)">
+    <span class="nav-icon">◉</span>Monthly update
+  </button>
+  <button class="nav-item" onclick="nav('pipeline',this)">
+    <span class="nav-icon">▤</span>Yearly pipeline
+  </button>
+  <button class="nav-item" onclick="nav('insights',this)">
+    <span class="nav-icon">◈</span>Insights
+  </button>
+  <div class="nav-divider"></div>
+  <div class="nav-section">Actions</div>
+  <button class="nav-item" onclick="openAdd()">
+    <span class="nav-icon">+</span>Add project
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbarTitle">Monthly update</div>
+    <div class="month-nav">
+      <button class="mnav-btn" onclick="shiftM(-1)">←</button>
+      <span id="monthLabel"></span>
+      <button class="mnav-btn" onclick="shiftM(1)">→</button>
+      <button class="mnav-btn" onclick="resetM()" style="margin-left:2px">Today</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="view-monthly" class="view active"></div>
+    <div id="view-pipeline" class="view"></div>
+    <div id="view-insights" class="view"></div>
+  </div>
+</div>
+
+</div><!-- shell -->
+
+<!-- ADD PROJECT MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title">Add project</div>
+    <div class="field"><label>Project name</label><input id="fName" placeholder="e.g. Summer gut health campaign"/></div>
+    <div class="field"><label>Brand</label><select id="fBrand"></select></div>
+    <div class="two-field">
+      <div class="field"><label>Type</label>
+        <select id="fType">
+          <option>Campaign</option><option>Product launch</option>
+          <option>Content</option><option>Event</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Owner / DRI</label><input id="fOwner" placeholder="Name"/></div>
+    </div>
+    <div class="two-field">
+      <div class="field"><label>Start month</label><select id="fStart"></select></div>
+      <div class="field"><label>End month</label><select id="fEnd"></select></div>
+    </div>
+    <div class="field"><label>Status</label>
+      <select id="fStatus">
+        <option>Planned</option><option>In progress</option>
+        <option>Completed</option><option>On hold</option><option>Blocked</option>
+      </select>
+    </div>
+    <div class="field"><label>Notes</label>
+      <textarea id="fNotes" rows="2" placeholder="Context for the team..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn dark" onclick="saveProject()">Save project</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────────
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NOW_M  = new Date().getMonth();
+const NOW_Y  = new Date().getFullYear();
+
+const SC = {
+  'In progress': {bg:'#DBEAFE', tx:'#1E3A5F'},
+  'Planned':     {bg:'#F3F4F6', tx:'#374151'},
+  'Completed':   {bg:'#D8EDDF', tx:'#2D6A4F'},
+  'On hold':     {bg:'#FDE68A', tx:'#92400E'},
+  'Blocked':     {bg:'#FEE2E2', tx:'#7F1D1D'},
+};
+
+const TC = {
+  'Campaign':       '#4C1D95',
+  'Product launch': '#1E3A5F',
+  'Content':        '#2D6A4F',
+  'Event':          '#92400E',
+  'Other':          '#374151',
+};
+
+const BRANDS = [
+  {id:1, name:'Activia',        color:'#7C3AED'},
+  {id:2, name:'Actimel',        color:'#2563EB'},
+  {id:3, name:'Danone',         color:'#0891B2'},
+  {id:4, name:'Prostokvashino', color:'#059669'},
+  {id:5, name:'Delissimo',      color:'#D97706'},
+  {id:6, name:'Milupa',         color:'#DC2626'},
+  {id:7, name:'Rostyshka',      color:'#DB2777'},
+  {id:8, name:'Nutrilon',       color:'#6D28D9'},
+  {id:9, name:'Alpro',          color:'#065F46'},
+];
+
+// ─── DATA / PERSISTENCE ─────────────────────────────────────
+function defaultProjects() {
+  return [
+    {id:1, brandId:1, name:'Summer gut health',   type:'Campaign',       owner:'Sarah',  start:3, end:6,  status:'In progress', notes:''},
+    {id:2, brandId:1, name:'Influencer push',      type:'Content',        owner:'Mia',    start:2, end:4,  status:'In progress', notes:''},
+    {id:3, brandId:2, name:'Immunity Q2',          type:'Campaign',       owner:'Tom',    start:3, end:5,  status:'Planned',     notes:''},
+    {id:4, brandId:2, name:'Back to school',       type:'Campaign',       owner:'Sarah',  start:7, end:8,  status:'Planned',     notes:''},
+    {id:5, brandId:3, name:'Brand relaunch',       type:'Campaign',       owner:'James',  start:1, end:5,  status:'In progress', notes:'Key priority'},
+    {id:6, brandId:3, name:'Social refresh',       type:'Content',        owner:'Mia',    start:3, end:6,  status:'In progress', notes:''},
+    {id:7, brandId:4, name:'Spring promo',         type:'Campaign',       owner:'Tom',    start:2, end:3,  status:'Completed',   notes:''},
+    {id:8, brandId:5, name:'New SKU launch',       type:'Product launch', owner:'James',  start:4, end:5,  status:'Planned',     notes:''},
+    {id:9, brandId:6, name:'Parenting campaign',   type:'Campaign',       owner:'Sarah',  start:2, end:5,  status:'In progress', notes:'Waiting on assets'},
+    {id:10,brandId:6, name:'Retailer deck',        type:'Other',          owner:'Tom',    start:3, end:3,  status:'Blocked',     notes:'Legal review pending'},
+    {id:11,brandId:7, name:'Q2 content',           type:'Content',        owner:'Mia',    start:1, end:4,  status:'Completed',   notes:''},
+    {id:12,brandId:8, name:'Growth stage launch',  type:'Product launch', owner:'James',  start:5, end:7,  status:'Planned',     notes:''},
+    {id:13,brandId:9, name:'Plant-based push',     type:'Campaign',       owner:'Sarah',  start:3, end:8,  status:'In progress', notes:'Monthly drops'},
+    {id:14,brandId:9, name:'Trade show EU',        type:'Event',          owner:'Tom',    start:8, end:8,  status:'Planned',     notes:''},
+  ];
+}
+
+function loadProjects() {
+  try { const d = localStorage.getItem('danone_projects'); return d ? JSON.parse(d) : defaultProjects(); }
+  catch { return defaultProjects(); }
+}
+function persist() { try { localStorage.setItem('danone_projects', JSON.stringify(projects)); } catch {} }
+
+let projects = loadProjects();
+let nextId   = Math.max(0, ...projects.map(p => p.id)) + 1;
+let viewM    = NOW_M;
+let currentView = 'monthly';
+let aiText   = '';
+let chartMap = {};
+
+// ─── HELPERS ────────────────────────────────────────────────
+const brand  = id => BRANDS.find(b => b.id === id) || {name:'?', color:'#888'};
+const badge  = s  => { const c = SC[s] || SC['Planned']; return `<span class="badge" style="background:${c.bg};color:${c.tx}">${s}</span>`; };
+const pip    = bId => { const b = brand(bId); return `<span class="brand-pip" style="background:${b.color}"></span>`; };
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── NAV ────────────────────────────────────────────────────
+function nav(v, el) {
+  currentView = v;
+  document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  const titles = {monthly:'Monthly update', pipeline:'Yearly pipeline', insights:'Insights'};
+  document.getElementById('topbarTitle').textContent = titles[v];
+  renderCurrent();
+}
+
+function renderCurrent() {
+  if (currentView === 'monthly')  renderMonthly();
+  if (currentView === 'pipeline') renderPipeline();
+  if (currentView === 'insights') renderInsights();
+}
+
+function shiftM(d)  { viewM = ((viewM + d) + 12) % 12; aiText = ''; renderCurrent(); }
+function resetM()   { viewM = NOW_M; aiText = ''; renderCurrent(); }
+
+// ─── MONTHLY VIEW ───────────────────────────────────────────
+function renderMonthly() {
+  document.getElementById('monthLabel').textContent = `${MONTHS[viewM]} ${NOW_Y}`;
+  const m       = viewM;
+  const active  = projects.filter(p => p.start <= m && p.end >= m);
+  const blocked = active.filter(p => p.status === 'Blocked');
+  const starting= projects.filter(p => p.start === m);
+  const ending  = projects.filter(p => p.end   === m);
+  const nextMo  = projects.filter(p => p.start === ((m + 1) % 12));
+  const inprog  = active.filter(p => p.status === 'In progress').length;
+  const planned = active.filter(p => p.status === 'Planned').length;
+
+  let h = `<div class="stats">
+    <div class="stat"><div class="stat-label">Active in ${MONTHS[m]}</div><div class="stat-val" style="color:#1E3A5F">${active.length}</div></div>
+    <div class="stat"><div class="stat-label">In progress</div><div class="stat-val" style="color:#1E3A5F">${inprog}</div></div>
+    <div class="stat"><div class="stat-label">Planned</div><div class="stat-val" style="color:#374151">${planned}</div></div>
+    <div class="stat"><div class="stat-label">Blocked</div><div class="stat-val" style="color:#7F1D1D">${blocked.length}</div></div>
+  </div>`;
+
+  if (blocked.length) {
+    h += `<div class="ucard" style="border-left:3px solid #DC2626">
+      <div class="ucard-title" style="color:#7F1D1D">Needs attention</div>`;
+    blocked.forEach(p => {
+      h += `<div class="urow">${pip(p.brandId)}<span class="urow-name"><b>${brand(p.brandId).name}</b> — ${p.name}</span>${badge(p.status)}<span class="owner-tag">${p.owner}</span>${p.notes ? `<span class="notes-tag" title="${p.notes}">${p.notes}</span>` : ''}</div>`;
+    });
+    h += `</div>`;
+  }
+
+  h += `<div class="ucard"><div class="ucard-title">Active projects — ${MONTHS[m]}</div>`;
+  if (active.length) {
+    active.forEach(p => {
+      h += `<div class="urow">${pip(p.brandId)}<span class="urow-name"><b>${brand(p.brandId).name}</b> — ${p.name}</span>${badge(p.status)}<span class="owner-tag">${p.owner}</span></div>`;
+    });
+  } else {
+    h += `<p style="font-size:12px;color:var(--muted)">No active projects this month</p>`;
+  }
+  h += `</div>`;
+
+  h += `<div class="two-col">`;
+  h += `<div class="ucard"><div class="ucard-title">Starting this month (${starting.length})</div>`;
+  if (starting.length) starting.forEach(p => { h += `<div class="urow">${pip(p.brandId)}<span class="urow-name"><b>${brand(p.brandId).name}</b> — ${p.name}</span>${badge(p.status)}</div>`; });
+  else h += `<p style="font-size:12px;color:var(--muted)">None</p>`;
+  h += `</div>`;
+
+  h += `<div class="ucard"><div class="ucard-title">Wrapping up (${ending.length})</div>`;
+  if (ending.length) ending.forEach(p => { h += `<div class="urow">${pip(p.brandId)}<span class="urow-name"><b>${brand(p.brandId).name}</b> — ${p.name}</span>${badge(p.status)}</div>`; });
+  else h += `<p style="font-size:12px;color:var(--muted)">None</p>`;
+  h += `</div></div>`;
+
+  if (nextMo.length) {
+    h += `<div class="ucard"><div class="ucard-title">Coming up in ${MONTHS[(m+1)%12]} (${nextMo.length})</div>`;
+    nextMo.forEach(p => { h += `<div class="urow">${pip(p.brandId)}<span class="urow-name"><b>${brand(p.brandId).name}</b> — ${p.name}</span>${badge(p.status)}</div>`; });
+    h += `</div>`;
+  }
+
+  const aiBody = aiText
+    ? aiText
+    : `<span class="ai-placeholder">Click "Generate update" to produce a ready-to-send team briefing for ${MONTHS[m]}.</span>`;
+
+  h += `<div class="ai-panel">
+    <div class="ai-panel-header">
+      <h3>AI team update — ${MONTHS[m]} ${NOW_Y}</h3>
+      <div class="ai-actions">
+        ${aiText ? `<button class="copy-btn" onclick="copyUpdate()">Copy text</button>` : ''}
+        <button class="ai-btn" onclick="generateAIUpdate()">Generate update ↗</button>
+      </div>
+    </div>
+    <div id="ai-output" class="ai-output">${aiBody}</div>
+  </div>`;
+
+  document.getElementById('view-monthly').innerHTML = h;
+}
+
+async function generateAIUpdate() {
+  const m       = viewM;
+  const active  = projects.filter(p => p.start <= m && p.end >= m);
+  const blocked = active.filter(p => p.status === 'Blocked');
+  const starting= projects.filter(p => p.start === m);
+  const ending  = projects.filter(p => p.end   === m);
+  const nextMo  = projects.filter(p => p.start === ((m + 1) % 12));
+
+  const fmt = list => list.map(p => `${brand(p.brandId).name}: "${p.name}" (${p.type}, ${p.status}${p.notes ? ' — ' + p.notes : ''})`).join('\n');
+
+  const prompt = `You are a senior marketing manager at Danone Netherlands. Write a concise, professional monthly team update for ${MONTHS[m]} ${NOW_Y}.
+
+Active projects:
+${fmt(active) || 'None'}
+${blocked.length ? `\nNeeds attention / Blocked:\n${fmt(blocked)}` : ''}
+${starting.length ? `\nKicking off this month: ${starting.map(p => `${brand(p.brandId).name}: ${p.name}`).join(', ')}` : ''}
+${ending.length   ? `\nWrapping up: ${ending.map(p => `${brand(p.brandId).name}: ${p.name}`).join(', ')}` : ''}
+${nextMo.length   ? `\nComing up next month: ${nextMo.map(p => `${brand(p.brandId).name}: ${p.name}`).join(', ')}` : ''}
+
+Format as a short team briefing with three plain-text sections (no ## headers, no asterisks):
+1. Highlights — 2–3 sentences of flowing prose on what's moving this month
+2. Status overview — bullet points per active project showing brand, name, status, and any blocker
+3. What's next — 1–2 sentences on what the team should expect next month
+
+Keep it under 220 words. Confident, clear, no filler.`;
+
+  const outEl = document.getElementById('ai-output');
+  outEl.innerHTML = `<span style="opacity:.5;display:flex;align-items:center;gap:10px"><div class="dot-pulse"><span></span><span></span><span></span></div> Generating ${MONTHS[m]} update...</span>`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{role:'user', content: prompt}]
+      })
+    });
+    const data = await resp.json();
+    const text = data.content?.find(c => c.type === 'text')?.text || 'Could not generate update. Please try again.';
+    aiText = text;
+    renderMonthly();
+  } catch(e) {
+    outEl.textContent = 'Network error — please try again.';
+  }
+}
+
+function copyUpdate() {
+  if (!aiText) return;
+  navigator.clipboard.writeText(aiText).then(() => showToast('Copied to clipboard'));
+}
+
+// ─── PIPELINE VIEW ───────────────────────────────────────────
+let pf = {brand:'all', status:'all', type:'all'};
+
+function renderPipeline() {
+  document.getElementById('monthLabel').textContent = `${MONTHS[viewM]} ${NOW_Y}`;
+  const filtB = pf.brand  === 'all' ? BRANDS : BRANDS.filter(b => b.id == pf.brand);
+  const filtP = projects.filter(p =>
+    (pf.brand  === 'all' || p.brandId == pf.brand) &&
+    (pf.status === 'all' || p.status  === pf.status) &&
+    (pf.type   === 'all' || p.type    === pf.type)
+  );
+
+  let h = `<div class="toolbar">
+    <select onchange="pf.brand=this.value;renderPipeline()">
+      <option value="all">All brands</option>
+      ${BRANDS.map(b => `<option value="${b.id}"${pf.brand==b.id?' selected':''}>${b.name}</option>`).join('')}
+    </select>
+    <select onchange="pf.status=this.value;renderPipeline()">
+      <option value="all">All statuses</option>
+      ${Object.keys(SC).map(s => `<option${pf.status===s?' selected':''}>${s}</option>`).join('')}
+    </select>
+    <select onchange="pf.type=this.value;renderPipeline()">
+      <option value="all">All types</option>
+      ${Object.keys(TC).map(t => `<option${pf.type===t?' selected':''}>${t}</option>`).join('')}
+    </select>
+    <button class="btn dark sm" onclick="openAdd()" style="margin-left:auto">+ Add project</button>
+  </div>
+  <div class="pipeline-wrap"><div class="pgrid">
+    <div class="ph brand-h">Brand</div>`;
+
+  MONTHS.forEach((mo, i) => {
+    const now = i === NOW_M;
+    h += `<div class="ph${now ? ' bnow' : ''}">${mo}${now ? ' ◆' : ''}</div>`;
+  });
+
+  filtB.forEach(br => {
+    const bp = filtP.filter(p => p.brandId === br.id);
+    h += `<div class="pc-brand"><span style="width:8px;height:8px;border-radius:50%;background:${br.color};flex-shrink:0;display:inline-block"></span>${br.name}</div>`;
+    MONTHS.forEach((_, i) => {
+      const cp  = bp.filter(p => p.start <= i && p.end >= i);
+      const now = i === NOW_M;
+      h += `<div class="pc${now ? ' pnow' : ''}">`;
+      cp.forEach(p => {
+        const c = SC[p.status] || SC['Planned'];
+        h += `<span class="pbar" style="background:${c.bg};color:${c.tx}" title="${p.name} · ${p.status}${p.owner ? ' · ' + p.owner : ''}">${p.name}</span>`;
+      });
+      h += `</div>`;
+    });
+  });
+
+  h += `</div></div>`;
+  h += `<div class="legend-row">`;
+  h += Object.entries(SC).map(([k,v]) => `<div class="leg"><span class="leg-sq" style="background:${v.bg}"></span>${k}</div>`).join('');
+  h += `<div class="leg" style="margin-left:auto;color:#92400E">◆ current month</div></div>`;
+
+  document.getElementById('view-pipeline').innerHTML = h;
+}
+
+// ─── INSIGHTS VIEW ───────────────────────────────────────────
+function renderInsights() {
+  document.getElementById('monthLabel').textContent = `${MONTHS[viewM]} ${NOW_Y}`;
+  Object.values(chartMap).forEach(c => { try { c.destroy(); } catch {} });
+  chartMap = {};
+
+  let h = `<div class="section-title">Progress per brand</div><div class="donuts-grid">`;
+  BRANDS.forEach(br => {
+    const bp   = projects.filter(p => p.brandId === br.id);
+    const done = bp.filter(p => p.status === 'Completed').length;
+    h += `<div class="donut-card">
+      <div class="donut-brand">${br.name}</div>
+      <canvas id="dn-${br.id}" width="80" height="80"></canvas>
+      <div class="donut-stat">${done} / ${bp.length} done</div>
+    </div>`;
+  });
+  h += `</div>`;
+
+  h += `<div class="section-title">Charts</div>
+  <div class="charts-row">
+    <div class="chart-card"><div class="chart-title">Project type breakdown</div><canvas id="typeChart" height="200"></canvas></div>
+    <div class="chart-card"><div class="chart-title">Completion rate by month</div><canvas id="compChart" height="200"></canvas></div>
+  </div>`;
+
+  document.getElementById('view-insights').innerHTML = h;
+
+  // donuts
+  BRANDS.forEach(br => {
+    const bp   = projects.filter(p => p.brandId === br.id);
+    const done = bp.filter(p => p.status === 'Completed').length;
+    const rem  = bp.length - done;
+    const ctx  = document.getElementById(`dn-${br.id}`)?.getContext('2d');
+    if (!ctx) return;
+    chartMap[`d${br.id}`] = new Chart(ctx, {
+      type: 'doughnut',
+      data: { datasets: [{ data: [done, rem || 0.001], backgroundColor: [br.color, '#E8E4DC'], borderWidth: 0 }] },
+      options: { cutout:'72%', plugins:{ legend:{display:false}, tooltip:{enabled:false} }, animation:{duration:500} }
+    });
+  });
+
+  // type breakdown
+  const typeCounts = {};
+  projects.forEach(p => { typeCounts[p.type] = (typeCounts[p.type] || 0) + 1; });
+  const tCtx = document.getElementById('typeChart')?.getContext('2d');
+  if (tCtx) chartMap.type = new Chart(tCtx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(typeCounts),
+      datasets: [{ data: Object.values(typeCounts), backgroundColor: Object.keys(typeCounts).map(t => TC[t] || '#888'), borderRadius: 5, borderWidth: 0 }]
+    },
+    options: {
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ beginAtZero:true, ticks:{font:{size:10}, stepSize:1}, grid:{color:'#E8E4DC'} },
+        x:{ ticks:{font:{size:10}}, grid:{display:false} }
+      },
+      animation:{duration:500}
+    }
+  });
+
+  // completion rate by month
+  const compByMonth = MONTHS.map((_, i) => {
+    const ended = projects.filter(p => p.end === i);
+    const done  = ended.filter(p => p.status === 'Completed').length;
+    return ended.length ? Math.round((done / ended.length) * 100) : null;
+  });
+  const cCtx = document.getElementById('compChart')?.getContext('2d');
+  if (cCtx) chartMap.comp = new Chart(cCtx, {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        data: compByMonth, borderColor:'#2D6A4F', backgroundColor:'rgba(45,106,79,.08)',
+        borderWidth: 2, tension: .4, pointRadius: 4, pointBackgroundColor:'#2D6A4F',
+        fill: true, spanGaps: true
+      }]
+    },
+    options: {
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ beginAtZero:true, max:100, ticks:{font:{size:10}, callback:v=>v+'%'}, grid:{color:'#E8E4DC'} },
+        x:{ ticks:{font:{size:10}}, grid:{display:false} }
+      },
+      animation:{duration:500}
+    }
+  });
+}
+
+// ─── ADD / SAVE ──────────────────────────────────────────────
+function openAdd() {
+  document.getElementById('fBrand').innerHTML = BRANDS.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  ['fStart','fEnd'].forEach(id => {
+    document.getElementById(id).innerHTML = MONTHS.map((m,i) => `<option value="${i}"${i===NOW_M?' selected':''}>${m}</option>`).join('');
+  });
+  ['fName','fOwner','fNotes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fStatus').value = 'Planned';
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function saveProject() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { document.getElementById('fName').focus(); return; }
+  projects.push({
+    id: nextId++,
+    brandId: parseInt(document.getElementById('fBrand').value),
+    name,
+    type:   document.getElementById('fType').value,
+    owner:  document.getElementById('fOwner').value,
+    start:  parseInt(document.getElementById('fStart').value),
+    end:    parseInt(document.getElementById('fEnd').value),
+    status: document.getElementById('fStatus').value,
+    notes:  document.getElementById('fNotes').value,
+  });
+  persist();
+  closeModal();
+  showToast('Project saved');
+  renderCurrent();
+}
+
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('overlay')) closeModal();
+});
+
+// ─── INIT ────────────────────────────────────────────────────
+renderCurrent();
+</script>
+</body>
+</html>
